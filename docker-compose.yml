@@ -1,0 +1,80 @@
+services:
+  app:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile
+      args:
+        WWWUSER: ${WWWUSER:-1000}
+        WWWGROUP: ${WWWGROUP:-1000}
+    image: product-catalog/app
+    container_name: product-catalog-app
+    restart: unless-stopped
+    working_dir: /var/www/html
+    volumes:
+      - ./:/var/www/html
+    depends_on:
+      pgsql:
+        condition: service_healthy
+    networks:
+      - catalog
+    environment:
+      DB_CONNECTION: pgsql
+      DB_HOST: pgsql
+      DB_PORT: 5432
+      DB_DATABASE: ${DB_DATABASE:-product_catalog}
+      DB_USERNAME: ${DB_USERNAME:-catalog}
+      DB_PASSWORD: ${DB_PASSWORD:-catalog}
+
+  nginx:
+    image: nginx:1.27-alpine
+    container_name: product-catalog-nginx
+    restart: unless-stopped
+    ports:
+      - "${APP_PORT:-8080}:80"
+    volumes:
+      - ./:/var/www/html:ro
+      - ./docker/nginx.conf:/etc/nginx/conf.d/default.conf:ro
+    depends_on:
+      - app
+    networks:
+      - catalog
+
+  pgsql:
+    image: postgres:16-alpine
+    container_name: product-catalog-pgsql
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${DB_DATABASE:-product_catalog}
+      POSTGRES_USER: ${DB_USERNAME:-catalog}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-catalog}
+    ports:
+      - "${FORWARD_DB_PORT:-5432}:5432"
+    volumes:
+      - pgsql-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USERNAME:-catalog} -d ${DB_DATABASE:-product_catalog}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    networks:
+      - catalog
+
+  node:
+    image: node:20-bookworm
+    container_name: product-catalog-node
+    working_dir: /var/www/html
+    command: ["sh", "-c", "npm install && npm run dev -- --host 0.0.0.0"]
+    volumes:
+      - ./:/var/www/html
+    ports:
+      - "${VITE_PORT:-5173}:5173"
+    networks:
+      - catalog
+
+networks:
+  catalog:
+    driver: bridge
+
+volumes:
+  pgsql-data:
+    driver: local
