@@ -1,66 +1,148 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# Product Catalog
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+Каталог товаров с административной панелью на Laravel 10 + Vue 3 (Composition API) + Inertia.js + PostgreSQL.
 
-## About Laravel
+Проект — выполнение тестового задания на позицию Junior Full‑Stack Developer (Laravel + Vue.js).
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+## Стек
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+- **Backend:** Laravel 10, Sanctum (token auth), API Resources, Form Request validation
+- **Frontend:** Inertia.js + Vue 3 (Composition API), Tailwind CSS, Axios
+- **БД:** PostgreSQL (с миграциями, фабриками и сидерами)
+- **Инфра:** Docker Compose (php-fpm + nginx + postgres + node) — опционально
+- **Тесты:** PHPUnit / Feature‑тесты API
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+## Возможности
 
-## Learning Laravel
+Публичная часть:
+- Список товаров с пагинацией (12 на странице) и информацией о категории (eager loading через `with`)
+- Фильтрация по категории и поиск по названию/описанию (с debounce 300мс)
+- Карточка товара по `/product/{id}`
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework.
+Админ‑часть (требуется аутентификация по Sanctum-токену, токен в `localStorage`):
+- Логин по `/login` (тестовый аккаунт `admin@example.com` / `password`)
+- Список товаров с кнопками «Редактировать» / «Удалить» и «Добавить товар»
+- Форма создания и редактирования товара с валидацией на фронте и сервере
+- Подтверждение удаления через модальное окно
+- Soft delete для товаров
 
-You may also try the [Laravel Bootcamp](https://bootcamp.laravel.com), where you will be guided through building a modern Laravel application from scratch.
+API:
+| Метод   | Путь                       | Описание                                | Auth |
+|---------|----------------------------|-----------------------------------------|------|
+| POST    | `/api/login`               | Получение Bearer-токена                 | —    |
+| GET     | `/api/products`            | Список (пагинация, фильтр `category_id`/`search`) | —    |
+| GET     | `/api/products/{id}`       | Карточка товара                         | —    |
+| POST    | `/api/products`            | Создание товара                         | ✅   |
+| PUT/PATCH | `/api/products/{id}`     | Обновление                              | ✅   |
+| DELETE  | `/api/products/{id}`       | Soft delete                             | ✅   |
+| GET     | `/api/categories`          | Все категории                           | —    |
+| POST    | `/api/logout`              | Удаление текущего токена                | ✅   |
 
-If you don't feel like reading, [Laracasts](https://laracasts.com) can help. Laracasts contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
+## Установка (без Docker)
 
-## Laravel Sponsors
+Требования: PHP 8.1+, Composer 2, Node 18+, PostgreSQL 13+.
 
-We would like to extend our thanks to the following sponsors for funding Laravel development. If you are interested in becoming a sponsor, please visit the [Laravel Partners program](https://partners.laravel.com).
+```bash
+git clone <repo-url> product-catalog
+cd product-catalog
 
-### Premium Partners
+# Backend
+composer install
+cp .env.example .env
+php artisan key:generate
 
-- **[Vehikl](https://vehikl.com/)**
-- **[Tighten Co.](https://tighten.co)**
-- **[WebReinvent](https://webreinvent.com/)**
-- **[Kirschbaum Development Group](https://kirschbaumdevelopment.com)**
-- **[64 Robots](https://64robots.com)**
-- **[Curotec](https://www.curotec.com/services/technologies/laravel/)**
-- **[Cyber-Duck](https://cyber-duck.co.uk)**
-- **[DevSquad](https://devsquad.com/hire-laravel-developers)**
-- **[Jump24](https://jump24.co.uk)**
-- **[Redberry](https://redberry.international/laravel/)**
-- **[Active Logic](https://activelogic.com)**
-- **[byte5](https://byte5.de)**
-- **[OP.GG](https://op.gg)**
+# Прописать креды БД в .env (DB_CONNECTION=pgsql, DB_DATABASE, DB_USERNAME, DB_PASSWORD)
+php artisan migrate --seed
 
-## Contributing
+# Frontend
+npm install
+npm run build           # для прод-сборки
+# или
+npm run dev             # для горячей перезагрузки
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+php artisan serve
+```
 
-## Code of Conduct
+Откройте http://127.0.0.1:8000.
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+## Установка (Docker)
 
-## Security Vulnerabilities
+```bash
+cp .env.example .env
+docker compose up -d --build
+docker compose exec app php artisan key:generate
+docker compose exec app php artisan migrate --seed
+```
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+Приложение: http://localhost:8080
+Vite dev server: http://localhost:5173 (для разработки)
 
-## License
+## Тестовый аккаунт
 
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+```
+email:    admin@example.com
+password: password
+```
+
+## Тесты
+
+```bash
+php artisan test
+```
+
+Тесты используют SQLite in‑memory, поэтому отдельная БД не нужна.
+
+## Структура
+
+```
+app/
+├── Http/
+│   ├── Controllers/
+│   │   ├── Admin/ProductAdminController.php   Inertia: список и формы админки
+│   │   ├── Api/AuthController.php             Sanctum login/logout/me
+│   │   ├── Api/CategoryController.php         GET /api/categories
+│   │   ├── Api/ProductController.php          REST CRUD товаров
+│   │   ├── AuthPageController.php             Inertia: страница логина
+│   │   └── ProductPageController.php          Inertia: каталог + карточка
+│   ├── Requests/
+│   │   ├── StoreProductRequest.php            Валидация при создании
+│   │   └── UpdateProductRequest.php           Валидация при обновлении
+│   └── Resources/
+│       ├── CategoryResource.php
+│       └── ProductResource.php
+├── Models/
+│   ├── Category.php           hasMany products
+│   └── Product.php            belongsTo category, SoftDeletes, scopeFilter
+database/
+├── factories/                 ProductFactory, CategoryFactory
+├── migrations/                categories, products (с soft delete)
+└── seeders/                   DatabaseSeeder + Category/Product сидеры
+resources/js/
+├── Composables/
+│   ├── useAuth.js             token/user, login/logout
+│   ├── useDebouncedRef.js     дебаунс через customRef
+│   └── useProductApi.js       CRUD API клиент
+├── Components/
+│   ├── ConfirmModal.vue       Модальное окно подтверждения
+│   └── Pagination.vue         Постранички
+├── Layouts/AppLayout.vue
+└── Pages/
+    ├── Admin/Products/{Index,Form}.vue
+    ├── Auth/Login.vue
+    └── Products/{Index,Show}.vue
+tests/Feature/
+├── AuthApiTest.php
+├── CategoryApiTest.php
+└── ProductApiTest.php
+```
+
+## Что реализовано из бонусных задач
+
+- ✅ Docker / Docker Compose
+- ✅ Soft Deletes для товаров
+- ✅ Сидеры (категории + 40 товаров)
+- ✅ Feature-тесты для API
+- ✅ Композаблы (`useAuth`, `useProductApi`, `useDebouncedRef`)
+- ✅ UI на Tailwind CSS
+- ✅ Подтверждение удаления через модалку
+- ✅ Дебаунс на поле поиска
